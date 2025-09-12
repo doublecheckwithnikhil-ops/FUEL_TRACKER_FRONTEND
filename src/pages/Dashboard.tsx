@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { DashboardCard } from "../components/DashboardCard";
 import { QuickActions } from "../components/QuickActions";
-import { RecentEntries } from "../components/RecentEntries";
 import {
   FaClock,
   FaExclamationTriangle,

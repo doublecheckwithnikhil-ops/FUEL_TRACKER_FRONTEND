@@ -1,10 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { BsFuelPumpFill } from "react-icons/bs";
-import { FaLocationDot } from "react-icons/fa6";
-import { useNavigate } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
 import { api } from "../api/axios";
-import toast from "react-hot-toast";
 import {
   type ColumnDef,
   createColumnHelper,
@@ -38,9 +34,6 @@ const FuelEntryPage: React.FC<FuelEntryPageProps> = ({
   entries,
   setEntries,
 }) => {
-  const navigate = useNavigate();
-  const { user } = useAuth();
-
   const [loading, setLoading] = useState(true);
   const [globalFilter, setGlobalFilter] = useState("");
 
