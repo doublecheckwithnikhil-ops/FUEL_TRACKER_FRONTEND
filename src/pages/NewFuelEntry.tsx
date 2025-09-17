@@ -36,51 +36,32 @@ const FuelEntryPage: React.FC = () => {
     notes: "",
   });
 
-  const [locationData, setLocationData] = useState({
-    lat: "",
-    lng: "",
-  });
-
+  const [locationData, setLocationData] = useState({ lat: "", lng: "" });
   const { user } = useAuth();
 
   // fetch location
   useEffect(() => {
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
-        ({ coords }) => {
-          setLocationData({
-            lat: coords.latitude.toString(),
-            lng: coords.longitude.toString(),
-          });
-        },
-        () =>
-          setLocationData({
-            lat: "N/A",
-            lng: "N/A",
-          })
+        ({ coords }) =>
+          setLocationData({ lat: coords.latitude.toString(), lng: coords.longitude.toString() }),
+        () => setLocationData({ lat: "N/A", lng: "N/A" })
       );
     }
   }, []);
 
   // auto calculate total
   useEffect(() => {
-    setEntry((prev) => ({
-      ...prev,
-      totalValue: prev.quantity * prev.ratePerLitre,
-    }));
+    setEntry((prev) => ({ ...prev, totalValue: prev.quantity * prev.ratePerLitre }));
   }, [entry.quantity, entry.ratePerLitre]);
 
   const handleChange = (
-    e: React.ChangeEvent<
-      HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
-    >
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
   ) => {
     const { name, value } = e.target;
     setEntry((prev) => ({
       ...prev,
-      [name]: ["truckKm", "quantity", "ratePerLitre", "totalValue"].includes(
-        name
-      )
+      [name]: ["truckKm", "quantity", "ratePerLitre", "totalValue"].includes(name)
         ? value === ""
           ? 0
           : parseFloat(value)
@@ -88,16 +69,42 @@ const FuelEntryPage: React.FC = () => {
     }));
   };
 
+  const handleBillPhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setEntry(prev => ({ ...prev, billPhoto: file }));
+
+    try {
+      const formData = new FormData();
+      formData.append("billImg", file);
+
+      const { data } = await api.post("/ocr-extract", formData, {
+        headers: { "Content-Type": "multipart/form-data" }
+      });
+
+      // auto-fill extracted fields
+      setEntry(prev => ({
+        ...prev,
+        billNumber: data.billNumber || prev.billNumber,
+        quantity: data.quantity || prev.quantity,
+        ratePerLitre: data.ratePerLitre || prev.ratePerLitre,
+        totalValue: data.totalAmount || prev.totalValue,
+      }));
+
+      toast.success("Bill data extracted successfully!");
+    } catch (err) {
+      toast.error("Failed to extract data from bill");
+    }
+  };
+
   const validateForm = () => {
     if (!entry.truck) return "Please select a truck";
-    if (!entry.truckKm || entry.truckKm <= 0)
-      return "Please enter valid truck KM";
+    if (!entry.truckKm || entry.truckKm <= 0) return "Please enter valid truck KM";
     if (!entry.fuelCard) return "Please select a fuel card";
     if (!entry.billNumber) return "Bill number is required";
-    if (!entry.quantity || entry.quantity <= 0)
-      return "Please enter fuel quantity";
-    if (!entry.ratePerLitre || entry.ratePerLitre <= 0)
-      return "Please enter rate per litre";
+    if (!entry.quantity || entry.quantity <= 0) return "Please enter fuel quantity";
+    if (!entry.ratePerLitre || entry.ratePerLitre <= 0) return "Please enter rate per litre";
     if (!entry.billPhoto) return "Please upload bill photo";
     if (!entry.meterPhoto) return "Please upload meter photo";
     return null;
@@ -127,12 +134,10 @@ const FuelEntryPage: React.FC = () => {
     if (entry.meterPhoto) formData.append("meterImg", entry.meterPhoto);
 
     try {
-      await api.post("/fuel-entry", formData, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
+      await api.post("/fuel-entry", formData, { headers: { "Content-Type": "multipart/form-data" } });
       toast.success("Fuel entry submitted successfully!");
       setTimeout(() => navigate("/my-entries"), 1200);
-    } catch (err) {
+    } catch {
       toast.error("Failed to submit fuel entry");
     }
   };
@@ -169,11 +174,7 @@ const FuelEntryPage: React.FC = () => {
                           location: `${coords.latitude}, ${coords.longitude}`,
                         }));
                       },
-                      () =>
-                        setLocationData({
-                          lat: "N/A",
-                          lng: "N/A",
-                        })
+                      () => setLocationData({ lat: "N/A", lng: "N/A" })
                     );
                   }
                 }}
@@ -313,10 +314,7 @@ const FuelEntryPage: React.FC = () => {
                   type="file"
                   accept="image/*"
                   onChange={(e) =>
-                    setEntry({
-                      ...entry,
-                      meterPhoto: e.target.files?.[0] || null,
-                    })
+                    setEntry({ ...entry, meterPhoto: e.target.files?.[0] || null })
                   }
                 />
               </div>
@@ -327,12 +325,8 @@ const FuelEntryPage: React.FC = () => {
                 <input
                   type="file"
                   accept="image/*"
-                  onChange={(e) =>
-                    setEntry({
-                      ...entry,
-                      billPhoto: e.target.files?.[0] || null,
-                    })
-                  }
+                  name="billPhoto"
+                  onChange={handleBillPhotoChange}
                 />
               </div>
             </div>
