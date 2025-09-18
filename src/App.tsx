@@ -38,7 +38,7 @@ function App() {
                 <div className="flex h-screen overflow-hidden">
                   {/* Desktop Sidebar */}
                   <div className="hidden md:flex">
-                    <Sidebar />
+                    <Sidebar sidebarOpen={sidebarOpen} />
                   </div>
 
                   {/* MOBILE drawer wrapper (example) */}
@@ -48,8 +48,12 @@ function App() {
                         className="fixed inset-0 bg-black/40 backdrop-blur-sm"
                         onClick={() => setSidebarOpen(false)}
                       />
-                      <div className="relative flex flex-col shadow-xl">
-                        <Sidebar onNavigate={() => setSidebarOpen(false)} />
+                      <div className="relative flex flex-col shadow-xl w-[260px]">
+                        {" "}
+                        <Sidebar
+                          sidebarOpen={sidebarOpen}
+                          onNavigate={() => setSidebarOpen(false)}
+                        />
                       </div>
                     </div>
                   )}
@@ -76,10 +80,7 @@ function App() {
                           path="/all-entries"
                           element={<AllEntriesPage />}
                         />
-                        <Route
-                          path="/settings"
-                          element={<SettingsPage />}
-                        />
+                        <Route path="/settings" element={<SettingsPage />} />
                       </Routes>
                       <Toaster
                         position="bottom-right"

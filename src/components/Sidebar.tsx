@@ -1,5 +1,4 @@
-// src/components/Sidebar.tsx
-import { useState } from "react";
+import { useState, useMemo, type JSX } from "react";
 import { motion } from "framer-motion";
 import { NavLink, useNavigate } from "react-router-dom";
 import {
@@ -15,33 +14,36 @@ import { api } from "../api/axios";
 import { useAuth } from "../context/AuthContext";
 
 interface SidebarProps {
-  /**
-   * Optional callback that will be invoked when a nav item is clicked.
-   * Useful for closing a mobile drawer from App.tsx.
-   */
   onNavigate?: () => void;
+  /** App passes true when showing the mobile drawer */
+  sidebarOpen: boolean;
 }
 
-export function Sidebar({ onNavigate }: SidebarProps) {
-  const [isCollapsed, setIsCollapsed] = useState(false);
+export function Sidebar({ onNavigate, sidebarOpen }: SidebarProps) {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
 
-  // role-based links
-  const driverLinks = [
-    { name: "Dashboard", icon: <FaHome />, to: "/dashboard" },
-    { name: "New Entry", icon: <FaPlus />, to: "/new-fuel-entry" },
-    { name: "My Entries", icon: <FaList />, to: "/my-entries" },
-  ];
+  // Collapsible only on desktop; mobile drawer ignores this
+  const [isCollapsed, setIsCollapsed] = useState(false);
 
-  const adminLinks = [
-    { name: "Dashboard", icon: <FaHome />, to: "/dashboard" },
-    { name: "All Entries", icon: <FaList />, to: "/all-entries" },
-  ];
+  const links = useMemo(() => {
+    const driverLinks = [
+      { name: "Dashboard", icon: <FaHome />, to: "/dashboard" },
+      { name: "New Entry", icon: <FaPlus />, to: "/new-fuel-entry" },
+      { name: "My Entries", icon: <FaList />, to: "/my-entries" },
+    ];
+    const adminLinks = [
+      { name: "Dashboard", icon: <FaHome />, to: "/dashboard" },
+      { name: "All Entries", icon: <FaList />, to: "/all-entries" },
+    ];
+    return (user?.user?.role === "admin" ? adminLinks : driverLinks) as {
+      name: string;
+      icon: JSX.Element;
+      to: string;
+    }[];
+  }, [user?.user?.role]);
 
   const otherLinks = [{ name: "Settings", icon: <FaCog />, to: "/settings" }];
-
-  const links = user?.user?.role === "admin" ? adminLinks : driverLinks;
 
   const handleLogout = async () => {
     try {
@@ -54,94 +56,123 @@ export function Sidebar({ onNavigate }: SidebarProps) {
     }
   };
 
+  // Width rules:
+  // - Mobile (sidebarOpen true): fixed 260
+  // - Desktop: 80 when collapsed, 260 when expanded
+  const targetWidth = sidebarOpen ? 260 : isCollapsed ? 80 : 260;
+
+  const Logo = () => (
+    <div className="flex items-center gap-3 min-w-0">
+      <img
+        src={isCollapsed && !sidebarOpen ? "/v2logo.jpg" : "/V2-Logo-1.png"}
+        alt="V2 Logo"
+        className={isCollapsed && !sidebarOpen ? "h-8 w-8 object-contain" : "h-16 w-48"}
+      />
+      {/* Hide label when collapsed OR on mobile (we keep it clean) */}
+      {/* {!isCollapsed && !sidebarOpen && (
+        <div className="font-semibold truncate hidden md:block">Fuel Tracker</div>
+      )} */}
+    </div>
+  );
+
+  const NavItem = ({
+    to,
+    icon,
+    label,
+  }: {
+    to: string;
+    icon: JSX.Element;
+    label: string;
+  }) => (
+    <NavLink
+      to={to}
+      onClick={() => {
+        onNavigate?.(); // close mobile drawer
+      }}
+      className={({ isActive }) =>
+        [
+          "group relative flex items-center gap-3 px-3 py-2 rounded-lg transition-colors",
+          "hover:bg-slate-100",
+          isActive ? "bg-slate-100 font-medium" : "",
+        ].join(" ")
+      }
+      title={isCollapsed && !sidebarOpen ? label : undefined}
+    >
+      {/* Active indicator bar */}
+      <span
+        className="absolute left-0 top-1/2 -translate-y-1/2 h-6 w-0.5 rounded bg-black opacity-0 group-[.active]:opacity-100"
+        aria-hidden
+      />
+      <span className="text-lg shrink-0">{icon}</span>
+      {/* Hide label when collapsed on desktop; show on mobile drawer */}
+      {(!isCollapsed || sidebarOpen) && <span className="truncate">{label}</span>}
+    </NavLink>
+  );
+
   return (
     <motion.aside
-      // animate width so desktop collapse is smooth
-      initial={{ x: -250, width: 250 }}
-      animate={{ x: 0, width: isCollapsed ? 80 : 250 }}
-      transition={{ type: "spring", stiffness: 200, damping: 20 }}
-      className="h-screen bg-white border-r shadow-lg flex flex-col justify-between relative"
+      initial={{ width: 260 }}
+      animate={{ width: targetWidth }}
+      transition={{ type: "spring", stiffness: 220, damping: 22 }}
+      className={[
+        "h-screen bg-white border-r shadow-lg flex flex-col justify-between relative",
+        "w-[260px]", // base width (motion overrides visually)
+      ].join(" ")}
+      aria-label="Sidebar"
     >
-      {/* Collapse button (desktop only) */}
-      <button
-        aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-        onClick={() => setIsCollapsed((s) => !s)}
-        className="absolute top-5 -right-3 w-6 h-6 bg-black text-white rounded-md flex items-center justify-center border z-10 cursor-pointer md:flex"
-      >
-        {isCollapsed ? <FaAngleRight /> : <FaAngleLeft />}
-      </button>
+      {/* Collapse button (desktop only, hidden on mobile drawer) */}
+      {!sidebarOpen && (
+        <button
+          aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          onClick={() => setIsCollapsed((s) => !s)}
+          className="hidden md:flex absolute top-5 -right-3 w-6 h-6 bg-black text-white rounded-md items-center justify-center border z-10"
+          title={isCollapsed ? "Expand" : "Collapse"}
+        >
+          {isCollapsed ? <FaAngleRight /> : <FaAngleLeft />}
+        </button>
+      )}
 
+      {/* Header */}
+      <div className="flex items-center justify-between p-4 border-b md:border-b-0">
+        <Logo />
+      </div>
+
+      {/* Navigation */}
       <div className="flex-1 overflow-y-auto overflow-x-hidden">
-        <div className="flex items-center p-4">
-          {
-            isCollapsed
-            ?
-            <img src="/v2logo.jpg" alt="v2_logo" className="w-40" />
-            :
-            <img src="/V2-Logo-1.png" alt="v2_logo" className="w-40" />
-          }
-        </div>
-
-        <nav className="flex flex-col p-4 space-y-2">
-          {links.map((link) => (
-            <NavLink
-              key={link.name}
-              to={link.to}
-              onClick={() => {
-                if (onNavigate) onNavigate();
-              }}
-              className={({ isActive }) =>
-                `flex items-center gap-3 p-2 rounded hover:bg-slate-100 ${
-                  isActive ? "bg-slate-100 font-semibold" : ""
-                }`
-              }
-            >
-              <span className="text-lg">{link.icon}</span>
-              {!isCollapsed && <span>{link.name}</span>}
-            </NavLink>
+        <nav className="flex flex-col p-3 gap-1">
+          {links.map((l) => (
+            <NavItem key={l.name} to={l.to} icon={l.icon} label={l.name} />
           ))}
         </nav>
 
-        <h2
-          className={`text-md font-semibold transition-opacity duration-300 ${
-            isCollapsed
-              ? "hidden opacity-0 pointer-events-none m-0 p-0"
-              : "p-4 py-0 mt-2 opacity-100"
-          }`}
-        >
-          Other
-        </h2>
+        {/* Section label only when expanded on desktop */}
+        {!isCollapsed && !sidebarOpen && (
+          <h2 className="text-xs font-semibold text-slate-500 px-4 mt-2">Other</h2>
+        )}
 
-        <nav
-          className={`flex flex-col ${isCollapsed ? "pt-0" : ""} p-4 space-y-2`}
-        >
-          {otherLinks.map((link) => (
-            <NavLink
-              key={link.name}
-              to={link.to}
-              onClick={() => {
-                if (onNavigate) onNavigate();
-              }}
-              className="flex items-center gap-3 p-2 rounded hover:bg-slate-100"
-            >
-              <span className="text-lg">{link.icon}</span>
-              {!isCollapsed && <span>{link.name}</span>}
-            </NavLink>
+        <nav className={`flex flex-col ${isCollapsed && !sidebarOpen ? "pt-0" : ""} p-3 gap-1`}>
+          {otherLinks.map((l) => (
+            <NavItem key={l.name} to={l.to} icon={l.icon} label={l.name} />
           ))}
         </nav>
       </div>
 
-      <button
-        className="flex items-center gap-2 p-4 text-red-600 hover:bg-slate-100"
-        onClick={() => {
-          // call logout flow
-          handleLogout();
-          if (onNavigate) onNavigate();
-        }}
-      >
-        <FaSignOutAlt />
-        {!isCollapsed && "Sign Out"}
-      </button>
+      {/* Footer */}
+      <div className="p-3 border-t">
+        <button
+          className={[
+            "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-red-600 hover:bg-slate-100 transition",
+          ].join(" ")}
+          onClick={() => {
+            handleLogout();
+            onNavigate?.();
+          }}
+          aria-label="Sign out"
+        >
+          <FaSignOutAlt className="text-lg" />
+          {(!isCollapsed || sidebarOpen) && <span>Sign Out</span>}
+        </button>
+      </div>
     </motion.aside>
   );
 }
