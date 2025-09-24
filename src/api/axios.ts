@@ -1,11 +1,11 @@
 import axios from "axios";
 
-export const api = axios.create({
-  baseURL: "http://localhost:5000/api",
-  withCredentials: true,
-});
-
 // export const api = axios.create({
-//   baseURL: "https://192.168.151.42:8080/api",
+//   baseURL: "http://localhost:5000/api",
 //   withCredentials: true,
 // });
+
+export const api = axios.create({
+  baseURL: "https://192.168.151.42:8080/api",
+  withCredentials: true,
+});

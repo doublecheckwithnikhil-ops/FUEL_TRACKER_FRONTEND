@@ -13,6 +13,9 @@ import { Toaster } from "react-hot-toast";
 import MyEntriesPage, { type FuelEntry } from "./pages/MyEntriesPage";
 import { useState } from "react";
 import SettingsPage from "./pages/SettingsPage";
+import AdminAssignmentsPage from "./pages/AssignmentPage";
+import AdminAssetsPage from "./pages/AdminAssetPage";
+import SuperAdminUsersPage from "./pages/SuperAdminUsersPage";
 
 function App() {
   const [entries, setEntries] = useState<FuelEntry[]>([]);
@@ -80,6 +83,15 @@ function App() {
                           path="/all-entries"
                           element={<AllEntriesPage />}
                         />
+                        <Route
+                          path="/assets"
+                          element={<AdminAssetsPage />}
+                        />
+                        <Route
+                          path="/assign"
+                          element={<AdminAssignmentsPage />}
+                        />
+                        <Route path="/super-admin/users" element={<SuperAdminUsersPage />} />
                         <Route path="/settings" element={<SettingsPage />} />
                       </Routes>
                       <Toaster

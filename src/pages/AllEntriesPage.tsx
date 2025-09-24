@@ -11,7 +11,7 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 import { api } from "../api/axios";
-import { fileUrl } from "../utils/fileUrl";
+// import { fileUrl } from "../utils/fileUrl";
 
 interface FuelEntry {
   id: number;
@@ -44,17 +44,59 @@ const AllEntriesPage: React.FC = () => {
   const [toDate, setToDate] = useState<string>("");
 
   // image preview
-  const [preview, setPreview] = useState<{ src: string; title: string } | null>(null);
+  const [preview, setPreview] = useState<{ src: string; title: string } | null>(
+    null
+  );
 
   // formatting
   const fmtDate = (iso?: string) =>
-    iso ? new Date(iso).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "-";
-  const fmtINR = (n?: number) =>
-    typeof n === "number"
-      ? n.toLocaleString("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 })
+    iso
+      ? new Date(iso).toLocaleString("en-IN", {
+          dateStyle: "medium",
+          timeStyle: "short",
+        })
       : "-";
-  const fmtNum = (n?: number) =>
-    typeof n === "number" ? n.toLocaleString("en-IN", { maximumFractionDigits: 2 }) : "-";
+  const fmtINR = (n?: number) => {
+    if (n === null || n === undefined) return "-";
+
+    if (typeof n === "number" && !isNaN(n)) {
+      return n.toLocaleString("en-IN", {
+        style: "currency",
+        currency: "INR",
+        maximumFractionDigits: 2,
+      });
+    }
+
+    if (typeof n === "string") {
+      const parsed = Number(n);
+      if (!isNaN(parsed)) {
+        return parsed.toLocaleString("en-IN", {
+          style: "currency",
+          currency: "INR",
+          maximumFractionDigits: 2,
+        });
+      }
+    }
+
+    return "-";
+  };
+
+  const fmtNum = (n?: number | string | null) => {
+    if (n === null || n === undefined) return "-";
+
+    if (typeof n === "number" && !isNaN(n)) {
+      return n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+    }
+
+    if (typeof n === "string") {
+      const parsed = Number(n);
+      if (!isNaN(parsed)) {
+        return parsed.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+      }
+    }
+
+    return "-";
+  };
 
   // fetch
   useEffect(() => {
@@ -75,8 +117,12 @@ const AllEntriesPage: React.FC = () => {
     const from = fromDate ? new Date(fromDate) : null;
     const to = toDate ? new Date(toDate + "T23:59:59") : null;
     return entries.filter((e) => {
-      const byDriver = driverFilter ? String(e.driver?.id) === driverFilter : true;
-      const byTruck = truckFilter ? String(e.vehicle?.id) === truckFilter : true;
+      const byDriver = driverFilter
+        ? String(e.driver?.id) === driverFilter
+        : true;
+      const byTruck = truckFilter
+        ? String(e.vehicle?.id) === truckFilter
+        : true;
       const byCard = cardFilter ? String(e.petroCard?.id) === cardFilter : true;
       const created = e.createdAt ? new Date(e.createdAt) : null;
       const byFrom = from ? (created ? created >= from : true) : true;
@@ -122,7 +168,9 @@ const AllEntriesPage: React.FC = () => {
     columnHelper.accessor((row) => row.createdAt, {
       id: "createdAt",
       header: "Created",
-      cell: (i) => <span className="whitespace-nowrap">{fmtDate(i.getValue())}</span>,
+      cell: (i) => (
+        <span className="whitespace-nowrap">{fmtDate(i.getValue())}</span>
+      ),
     }),
     columnHelper.accessor((row) => row.driver?.name, {
       id: "driver.name",
@@ -160,20 +208,31 @@ const AllEntriesPage: React.FC = () => {
         );
       },
     }),
-    columnHelper.accessor("quantity", { header: "Qty (L)", cell: (i) => fmtNum(i.getValue()) }),
-    columnHelper.accessor("ratePerLitre", { header: "Rate/L", cell: (i) => fmtNum(i.getValue()) }),
+    columnHelper.accessor("quantity", {
+      header: "Qty (L)",
+      cell: (i) => fmtNum(i.getValue()),
+    }),
+    columnHelper.accessor("ratePerLitre", {
+      header: "Rate/L",
+      cell: (i) => fmtNum(i.getValue()),
+    }),
     columnHelper.accessor("amount", {
       header: "Amount",
       cell: (i) => <span className="font-medium">{fmtINR(i.getValue())}</span>,
     }),
-    columnHelper.accessor("odometerReading", { header: "Odometer", cell: (i) => fmtNum(i.getValue()) }),
+    columnHelper.accessor("odometerReading", {
+      header: "Odometer",
+      cell: (i) => fmtNum(i.getValue()),
+    }),
     columnHelper.accessor((row) => row.location, {
       id: "location",
       header: "Location",
       cell: (info) => {
         const row = info.row.original;
         const hasAddress = (info.getValue() || "").trim().length > 0;
-        const address = hasAddress ? info.getValue() : `${row.latitude}, ${row.longitude}`;
+        const address = hasAddress
+          ? info.getValue()
+          : `${row.latitude}, ${row.longitude}`;
         const mapUrl = `https://www.google.com/maps?q=${row.latitude},${row.longitude}`;
         return (
           <div className="flex flex-col">
@@ -244,13 +303,17 @@ const AllEntriesPage: React.FC = () => {
 
   const trucks = useMemo(() => {
     const map = new Map<number, string>();
-    entries.forEach((e) => e.vehicle?.id && map.set(e.vehicle.id, e.vehicle.vehicleNumber));
+    entries.forEach(
+      (e) => e.vehicle?.id && map.set(e.vehicle.id, e.vehicle.vehicleNumber)
+    );
     return Array.from(map.entries());
   }, [entries]);
 
   const cards = useMemo(() => {
     const map = new Map<number, string>();
-    entries.forEach((e) => e.petroCard?.id && map.set(e.petroCard.id, e.petroCard.cardNumber));
+    entries.forEach(
+      (e) => e.petroCard?.id && map.set(e.petroCard.id, e.petroCard.cardNumber)
+    );
     return Array.from(map.entries());
   }, [entries]);
 
@@ -349,14 +412,21 @@ const AllEntriesPage: React.FC = () => {
                   return (
                     <th
                       key={header.id}
-                      onClick={canSort ? header.column.getToggleSortingHandler() : undefined}
+                      onClick={
+                        canSort
+                          ? header.column.getToggleSortingHandler()
+                          : undefined
+                      }
                       className={`px-3 sm:px-4 py-2 text-left font-semibold text-sm select-none ${
                         canSort ? "cursor-pointer hover:bg-black/80" : ""
                       }`}
                       title={canSort ? "Click to sort" : undefined}
                     >
                       <div className="flex items-center gap-1">
-                        {flexRender(header.column.columnDef.header, header.getContext())}
+                        {flexRender(
+                          header.column.columnDef.header,
+                          header.getContext()
+                        )}
                         {dir === "asc" && <span>▲</span>}
                         {dir === "desc" && <span>▼</span>}
                       </div>
@@ -380,8 +450,13 @@ const AllEntriesPage: React.FC = () => {
               ))
             ) : table.getRowModel().rows.length === 0 ? (
               <tr>
-                <td colSpan={columns.length} className="px-4 py-10 text-center text-slate-600">
-                  <div className="mb-2 text-lg font-medium">No entries found</div>
+                <td
+                  colSpan={columns.length}
+                  className="px-4 py-10 text-center text-slate-600"
+                >
+                  <div className="mb-2 text-lg font-medium">
+                    No entries found
+                  </div>
                   <div className="text-sm">Try adjusting filters.</div>
                 </td>
               </tr>
@@ -390,7 +465,10 @@ const AllEntriesPage: React.FC = () => {
                 <tr key={row.id} className="hover:bg-gray-50">
                   {row.getVisibleCells().map((cell) => (
                     <td key={cell.id} className="px-3 sm:px-4 py-3 align-top">
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                      {flexRender(
+                        cell.column.columnDef.cell,
+                        cell.getContext()
+                      )}
                     </td>
                   ))}
                 </tr>
@@ -404,7 +482,10 @@ const AllEntriesPage: React.FC = () => {
       <div className="md:hidden space-y-3">
         {loading ? (
           Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="p-3 bg-white rounded-xl shadow ring-1 ring-black/5 animate-pulse">
+            <div
+              key={i}
+              className="p-3 bg-white rounded-xl shadow ring-1 ring-black/5 animate-pulse"
+            >
               <div className="h-4 bg-slate-200 rounded w-1/2 mb-2" />
               <div className="h-3 bg-slate-200 rounded w-1/3 mb-2" />
               <div className="h-3 bg-slate-200 rounded w-2/3" />
@@ -419,18 +500,26 @@ const AllEntriesPage: React.FC = () => {
           table.getRowModel().rows.map((r) => {
             const e = r.original as FuelEntry;
             const hasAddress = (e.location || "").trim().length > 0;
-            const address = hasAddress ? e.location : `${e.latitude}, ${e.longitude}`;
+            const address = hasAddress
+              ? e.location
+              : `${e.latitude}, ${e.longitude}`;
             const mapUrl = `https://www.google.com/maps?q=${e.latitude},${e.longitude}`;
-            const bill = fileUrl(e.billImg);
-            const meter = fileUrl(e.meterImg);
+            // const bill = fileUrl(e.billImg);
+            // const meter = fileUrl(e.meterImg);
 
             return (
-              <div key={e.id} className="p-3 bg-white rounded-xl shadow ring-1 ring-black/5">
+              <div
+                key={e.id}
+                className="p-3 bg-white rounded-xl shadow ring-1 ring-black/5"
+              >
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="text-sm text-slate-500">{fmtDate(e.createdAt)}</div>
+                    <div className="text-sm text-slate-500">
+                      {fmtDate(e.createdAt)}
+                    </div>
                     <div className="font-semibold text-base truncate">
-                      {e.driver?.name || "-"} • {e.vehicle?.vehicleNumber || "-"}
+                      {e.driver?.name || "-"} •{" "}
+                      {e.vehicle?.vehicleNumber || "-"}
                     </div>
                     <div className="text-sm text-slate-600 truncate">
                       Card: {e.petroCard?.cardNumber || "-"}
@@ -449,35 +538,52 @@ const AllEntriesPage: React.FC = () => {
                     <div className="truncate max-w-[70%]" title={address}>
                       📍 {address}
                     </div>
-                    <a href={mapUrl} target="_blank" rel="noreferrer" className="text-xs text-slate-600 underline">
+                    <a
+                      href={mapUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-xs text-slate-600 underline"
+                    >
                       Map
                     </a>
                   </div>
                   <div className="mt-1 flex items-center gap-2">
                     <span className="text-slate-600">Bill:</span>
-                    <span className="font-medium truncate">{e.billNumber || "-"}</span>
+                    <span className="font-medium truncate">
+                      {e.billNumber || "-"}
+                    </span>
                     {e.billNumber && (
                       <button
                         className="text-xs text-slate-600"
                         title="Copy bill number"
-                        onClick={() => navigator.clipboard.writeText(e.billNumber)}
+                        onClick={() =>
+                          navigator.clipboard.writeText(e.billNumber)
+                        }
                       >
                         <FaRegCopy />
                       </button>
                     )}
                   </div>
                   <div className="mt-1 text-slate-600">
-                    Odometer: <span className="font-medium">{fmtNum(e.odometerReading)}</span>
+                    Odometer:{" "}
+                    <span className="font-medium">
+                      {fmtNum(e.odometerReading)}
+                    </span>
                   </div>
                 </div>
 
-                <div className="mt-3 flex items-center gap-2">
+                {/* <div className="mt-3 flex items-center gap-2">
                   {bill ? (
                     <img
                       src={bill}
                       alt="Bill"
                       className="h-16 w-16 rounded object-cover border cursor-zoom-in"
-                      onClick={() => setPreview({ src: bill, title: `Bill • #${e.billNumber}` })}
+                      onClick={() =>
+                        setPreview({
+                          src: bill,
+                          title: `Bill • #${e.billNumber}`,
+                        })
+                      }
                     />
                   ) : (
                     <div className="h-16 w-16 rounded border flex items-center justify-center text-[10px] text-slate-400">
@@ -489,14 +595,19 @@ const AllEntriesPage: React.FC = () => {
                       src={meter}
                       alt="Meter"
                       className="h-16 w-16 rounded object-cover border cursor-zoom-in"
-                      onClick={() => setPreview({ src: meter, title: `Meter • ${e.odometerReading}` })}
+                      onClick={() =>
+                        setPreview({
+                          src: meter,
+                          title: `Meter • ${e.odometerReading}`,
+                        })
+                      }
                     />
                   ) : (
                     <div className="h-16 w-16 rounded border flex items-center justify-center text-[10px] text-slate-400">
                       No meter
                     </div>
                   )}
-                </div>
+                </div> */}
               </div>
             );
           })
@@ -515,7 +626,8 @@ const AllEntriesPage: React.FC = () => {
           </button>
         </div>
         <div className="text-sm">
-          Page <b>{table.getState().pagination.pageIndex + 1}</b> of <b>{table.getPageCount()}</b>
+          Page <b>{table.getState().pagination.pageIndex + 1}</b> of{" "}
+          <b>{table.getPageCount()}</b>
         </div>
         <div className="flex items-center gap-2 w-full md:w-auto">
           <span className="text-sm text-slate-600">Rows per page</span>
@@ -552,12 +664,19 @@ const AllEntriesPage: React.FC = () => {
           >
             <div className="flex items-center justify-between px-4 py-3 border-b">
               <div className="font-medium">{preview.title}</div>
-              <button className="text-slate-600 hover:text-black" onClick={() => setPreview(null)}>
+              <button
+                className="text-slate-600 hover:text-black"
+                onClick={() => setPreview(null)}
+              >
                 Close
               </button>
             </div>
             <div className="p-4">
-              <img src={preview.src} alt="Preview image" className="w-full max-h-[70vh] object-contain rounded" />
+              <img
+                src={preview.src}
+                alt="Preview image"
+                className="w-full max-h-[70vh] object-contain rounded"
+              />
             </div>
           </div>
         </div>

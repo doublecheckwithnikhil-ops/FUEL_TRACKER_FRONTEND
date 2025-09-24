@@ -5,13 +5,14 @@ import {
   FaHome,
   FaPlus,
   FaList,
-  FaCog,
   FaSignOutAlt,
   FaAngleLeft,
   FaAngleRight,
+  FaTruck
 } from "react-icons/fa";
 import { api } from "../api/axios";
 import { useAuth } from "../context/AuthContext";
+import { MdAssignment } from "react-icons/md";
 
 interface SidebarProps {
   onNavigate?: () => void;
@@ -35,15 +36,20 @@ export function Sidebar({ onNavigate, sidebarOpen }: SidebarProps) {
     const adminLinks = [
       { name: "Dashboard", icon: <FaHome />, to: "/dashboard" },
       { name: "All Entries", icon: <FaList />, to: "/all-entries" },
+      { name: "Assets", icon: <FaTruck />, to: "/assets" },
+      { name: "Assign Items", icon: <MdAssignment />, to: "/assign" },
     ];
-    return (user?.user?.role === "admin" ? adminLinks : driverLinks) as {
+    const superAdminLinks = [
+      { name: "Assign Admin", icon: <MdAssignment />, to: "/super-admin/users" },
+    ];
+    return (user?.user?.role === "admin" ? adminLinks : user?.user?.role === "driver" ? driverLinks : superAdminLinks) as {
       name: string;
       icon: JSX.Element;
       to: string;
     }[];
   }, [user?.user?.role]);
 
-  const otherLinks = [{ name: "Settings", icon: <FaCog />, to: "/settings" }];
+  // const otherLinks = [{ name: "Settings", icon: <FaCog />, to: "/settings" }];
 
   const handleLogout = async () => {
     try {
@@ -146,15 +152,15 @@ export function Sidebar({ onNavigate, sidebarOpen }: SidebarProps) {
         </nav>
 
         {/* Section label only when expanded on desktop */}
-        {!isCollapsed && !sidebarOpen && (
+        {/* {!isCollapsed && !sidebarOpen && (
           <h2 className="text-xs font-semibold text-slate-500 px-4 mt-2">Other</h2>
-        )}
+        )} */}
 
-        <nav className={`flex flex-col ${isCollapsed && !sidebarOpen ? "pt-0" : ""} p-3 gap-1`}>
+        {/* <nav className={`flex flex-col ${isCollapsed && !sidebarOpen ? "pt-0" : ""} p-3 gap-1`}>
           {otherLinks.map((l) => (
             <NavItem key={l.name} to={l.to} icon={l.icon} label={l.name} />
           ))}
-        </nav>
+        </nav> */}
       </div>
 
       {/* Footer */}

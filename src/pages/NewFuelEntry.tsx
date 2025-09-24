@@ -306,8 +306,8 @@ const FuelEntryPage: React.FC = () => {
               <FaLocationDot /> Location
             </h3>
             <div className="bg-slate-100 p-4 rounded-lg text-sm space-y-1">
-              <p>Latitude: {locationData.lat}</p>
-              <p>Longitude: {locationData.lng}</p>
+              {/* <p>Latitude: {locationData.lat}</p>
+              <p>Longitude: {locationData.lng}</p> */}
               <div className="flex items-center gap-2">
                 <span>Location:</span>
                 {isLocLoading ? (
